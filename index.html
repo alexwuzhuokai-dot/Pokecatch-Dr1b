@@ -196,4 +196,726 @@
     .pill-no { background: var(--surface-2); color: var(--muted); }
     .sq-grid {
       display: grid;
-      grid-template-columns: repeat(4
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 680px) { .sq-grid { grid-template-columns: 1fr 1fr; } }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 560px;
+      padding: 20px;
+    }
+    .modal h2 { margin: 0 0 8px; font-size: 18px; }
+    .modal p { margin: 0 0 12px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .modal code { background: var(--surface-2); padding: 2px 6px; border-radius: 5px; font-size: 12px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+    .error-msg { color: #b91c1c; font-size: 13px; margin-top: 8px; }
+    .note-box {
+      background: var(--surface-2);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 12px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-nav">
+      <div class="brand">
+        <strong>Pokecatch-Dr1b</strong>
+        <span>综合工具箱</span>
+      </div>
+      <nav class="tabs">
+        <a href="#roadshiny" data-tab="roadshiny">路闪预测</a>
+        <a href="#slots" data-tab="slots">老虎机组合</a>
+      </nav>
+    </div>
+    <div class="header-actions">
+      <span class="clock" id="clock">--:--</span>
+      <button class="btn btn-dark" id="themeBtn">深色模式</button>
+      <button class="btn btn-accent" id="openImportBtn">导入存档</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ==================== 面板 1：路闪预测 ==================== -->
+    <section id="roadshiny" class="panel">
+      <h1>路闪预测</h1>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">野外闪光序列</span>
+          <span class="status-tag" id="statusTag">等待导入存档</span>
+        </div>
+
+        <div class="controls">
+          <label class="field">
+            闪率条件
+            <select id="rateSelect">
+              <option value="512">1 / 512（图鉴 ×2 · 树果 ×2）</option>
+              <option value="1024">1 / 1024（至少 ×2）</option>
+              <option value="2048">1 / 2048（基础 ×1）</option>
+            </select>
+          </label>
+          <label class="field">
+            扫描范围
+            <select id="rangeSelect">
+              <option value="10000">10,000 次</option>
+              <option value="65536" selected>65,536 次</option>
+              <option value="100000">100,000 次</option>
+            </select>
+          </label>
+          <label class="field">
+            推演参数 (scope | ge)
+            <select id="modeSelect">
+              <option value="wild|0" selected>wild | 0（默认）</option>
+              <option value="wild|1">wild | 1</option>
+              <option value="wild|2">wild | 2</option>
+              <option value="shiny|0">shiny | 0</option>
+            </select>
+          </label>
+          <button class="btn btn-accent" id="calcBtn">重新计算</button>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi">
+            <div class="kpi-label">下一次野外序号 K</div>
+            <div class="kpi-value" id="kpiK">—</div>
+            <div class="kpi-sub">读取存档 wildN</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">所选条件闪率</div>
+            <div class="kpi-value" id="kpiRate">1 / 512</div>
+            <div class="kpi-sub">当前筛选阈值</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">距下一次满足条件的闪光</div>
+            <div class="kpi-value" id="kpiNext">—</div>
+            <div class="kpi-sub" id="kpiNextSub">导入存档后计算</div>
+          </div>
+        </div>
+        <div class="meta-line" id="seedLine">训练家种子：未导入</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">未来闪光序号</span>
+          <span class="status-tag" id="scanStats">等待计算</span>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi">
+            <div class="kpi-label">无加成 ×1 · 1 / 2,048</div>
+            <div class="kpi-value green" id="tier1Offset">—</div>
+            <div class="kpi-sub" id="tier1K">K = —</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">至少 ×2 · 1 / 1,024</div>
+            <div class="kpi-value green" id="tier2Offset">—</div>
+            <div class="kpi-sub" id="tier2K">K = —</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">至少 ×4 · 1 / 512</div>
+            <div class="kpi-value green" id="tier4Offset">—</div>
+            <div class="kpi-sub" id="tier4K">K = —</div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>距现在（野外遭遇）</th>
+                <th>目标 K</th>
+                <th>最低所需闪率</th>
+                <th>所选条件</th>
+                <th>Roll 数值</th>
+              </tr>
+            </thead>
+            <tbody id="hitsBody">
+              <tr><td colspan="5" style="color: var(--muted);">暂无数据，请先点击右上角「导入存档」。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 面板 2：老虎机组合 ==================== -->
+    <section id="slots" class="panel">
+      <h1>老虎机组合（×10 / ×50 / ×100 / ×250 最优解）</h1>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">参数与预算</span>
+          <span class="status-tag" id="slotStatus">等待导入存档</span>
+        </div>
+
+        <div class="controls-slot">
+          <label class="field">
+            投入预算（₽，自动读存档 money）
+            <input type="number" id="slotBudget" min="25000" step="25000" value="43944844" />
+          </label>
+          <label class="field">
+            游戏城前缀 (Je)
+            <select id="slotRegion">
+              <option value="johto" selected>johto（满金市）</option>
+              <option value="kanto">kanto（玉虹市）</option>
+              <option value="hoenn">hoenn（紫堇市）</option>
+              <option value="sinnoh">sinnoh（帷幕市）</option>
+              <option value="unova">unova</option>
+              <option value="kalos">kalos</option>
+              <option value="goldenrod">goldenrod</option>
+              <option value="celadon">celadon</option>
+            </select>
+          </label>
+          <label class="field">
+            计算模式
+            <select id="slotMode">
+              <option value="exact" selected>精确混合最优解（DP）</option>
+              <option value="fast">仅对比各倍数单独方案</option>
+            </select>
+          </label>
+          <button class="btn btn-accent" id="slotCalcBtn">计算最优解</button>
+        </div>
+
+        <div class="sq-grid">
+          <label class="field">
+            ×10 起始序号 (sq)
+            <input type="number" id="sq10" min="0" value="0" />
+          </label>
+          <label class="field">
+            ×50 起始序号 (sq)
+            <input type="number" id="sq50" min="0" value="0" />
+          </label>
+          <label class="field">
+            ×100 起始序号 (sq)
+            <input type="number" id="sq100" min="0" value="0" />
+          </label>
+          <label class="field">
+            ×250 起始序号 (sq)
+            <input type="number" id="sq250" min="0" value="0" />
+          </label>
+        </div>
+
+        <div class="kpis-4">
+          <div class="kpi">
+            <div class="kpi-label">最优方案总代币</div>
+            <div class="kpi-value green" id="optCoins">—</div>
+            <div class="kpi-sub" id="optCoinsSub">导入存档后计算</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">最优方案总花费</div>
+            <div class="kpi-value" id="optCost">—</div>
+            <div class="kpi-sub" id="optLeftSub">剩余 — ₽</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">最优 代币 / 万💰</div>
+            <div class="kpi-value green" id="optEfficiency">—</div>
+            <div class="kpi-sub">每花 10,000 ₽ 赢得代币</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">各倍数推荐局数</div>
+            <div class="kpi-value" id="optCombo" style="font-size: 16px; line-height: 1.45;">—</div>
+            <div class="kpi-sub">按 ×10 / ×50 / ×100 / ×250</div>
+          </div>
+        </div>
+
+        <div class="note-box" id="slotNote">
+          已接入你游戏源码里的真实老虎机公式：<strong>3 条 20 格转轮条 `st`</strong>、<strong>5 条中奖线 `$e`</strong>、<strong>符号赔率 `kt`（7=220, BAR=66, 皮卡丘=15, 小磁怪=12, 可达鸭=10, 大舌贝=8, 树果=6, 2树果=2, 2大舌贝=1）</strong> 以及 <code>Rm("slot", "${Je}x${mult}:${i}", N)</code>。
+          <br>小贴士：如果当前预算超过 5,000 万 ₽，精确 DP 会按 25,000 ₽ 为步长自动缩放以防卡顿。
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">不同倍数方案对比（含 代币 / 万💰）</span>
+          <span class="status-tag">×1 单注 = 2,500 ₽</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>方案</th>
+                <th>单注花费</th>
+                <th>局数分配</th>
+                <th>总花费 (₽)</th>
+                <th>预计赢得代币</th>
+                <th>代币 / 万💰</th>
+                <th>最高单局大奖</th>
+              </tr>
+            </thead>
+            <tbody id="slotPlanBody">
+              <tr><td colspan="7" style="color: var(--muted);">请先点击右上角「导入存档」并计算。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">高倍大奖命中预览（777 / BAR）</span>
+          <span class="status-tag">各倍数预算范围内的前 25 个大奖</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>倍数</th>
+                <th>序号 i（第几把）</th>
+                <th>累计需花费 (₽)</th>
+                <th>命中明细</th>
+                <th>单局赢得代币</th>
+                <th>当时累计 代币 / 万💰</th>
+              </tr>
+            </thead>
+            <tbody id="slotBigHitsBody">
+              <tr><td colspan="6" style="color: var(--muted);">等待计算...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="importModal">
+    <div class="modal">
+      <h2>导入 PokéCatch 存档</h2>
+      <p>
+        在游戏页按 <code>F12</code> → <code>Console</code>，执行
+        <code>copy(localStorage.getItem('gachamon-save-v1'))</code>，然后粘贴到下方。存档仅在你的浏览器本地解析，不会上传。
+      </p>
+      <textarea id="saveText" rows="7" placeholder="在这里粘贴存档 JSON..."></textarea>
+      <div class="error-msg" id="importError"></div>
+      <div class="modal-actions">
+        <button class="btn" id="closeImportBtn">取消</button>
+        <button class="btn btn-accent" id="confirmImportBtn">解析并计算</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== 1. 来自游戏源码的真实 PRNG ====================
+    const B0 = [24348, 41597, 15337, 49222];
+    function H3(I) {
+      let te = 1779033703 ^ (B0[0] << 16 | B0[1]);
+      let ge = 3144134277 ^ (B0[2] << 16 | B0[3]);
+      for (let Te = 0; Te < I.length; Te++) {
+        const Fe = I.charCodeAt(Te);
+        te = Math.imul(te ^ Fe, 2654435761);
+        ge = Math.imul(ge ^ Fe, 1597334677);
+      }
+      te = Math.imul(te ^ (te >>> 16), 2246822507) ^ Math.imul(ge ^ (ge >>> 13), 3266489909);
+      ge = Math.imul(ge ^ (ge >>> 16), 2246822507) ^ Math.imul(te ^ (te >>> 13), 3266489909);
+      return (4294967296 * (2097151 & ge) + (te >>> 0)) / 9007199254740992;
+    }
+    function Ck(save) {
+      return `${save?.trainer?.since ?? ""}:${save?.trainer?.id ?? ""}`;
+    }
+    function Rm(save, scope, k, ge = 0) {
+      return H3(`${Ck(save)}|${scope}|${k}|${ge}`);
+    }
+
+    // ==================== 2. 来自游戏源码的真实老虎机参数 ====================
+    const SLOT_BASE_COST = 2500;
+    const SLOT_MULTS = [10, 50, 100, 250];
+    const REELS = [
+      "seven berry psy koki pika bar magneti berry psy koki seven pika magneti berry koki psy bar pika magneti berry",
+      "bar psy seven koki berry magneti pika koki psy bar berry magneti seven pika koki psy berry magneti pika koki",
+      "koki seven psy berry magneti pika bar koki psy berry magneti psy pika koki bar berry magneti psy pika koki"
+    ].map(s => s.split(" "));
+    const REEL_LEN = REELS[0].length; // 20
+    const PAYLINES = [
+      { id: 1, rows: [1, 1, 1] },
+      { id: 2, rows: [0, 0, 0] },
+      { id: 3, rows: [2, 2, 2] },
+      { id: 4, rows: [0, 1, 2] },
+      { id: 5, rows: [2, 1, 0] }
+    ];
+    const PAYOUTS = { seven: 220, bar: 66, pika: 15, magneti: 12, psy: 10, koki: 8, berry: 6 };
+    const SYM_NAMES = { seven: "7", bar: "BAR", pika: "皮卡丘", magneti: "小磁怪", psy: "可达鸭", koki: "大舌贝", berry: "树果" };
+    const PAY_2_BERRY = 2;
+    const PAY_2_KOKI = 1;
+
+    function spinSlot(save, region, mult, idx) {
+      const c = `${region}x${mult}`;
+      const stops = [0, 1, 2].map(n => Math.min(REEL_LEN - 1, Math.floor(Rm(save, "slot", `${c}:${idx}`, n) * REEL_LEN)));
+      const grid = [0, 1, 2].map(col => [0, 1, 2].map(row => REELS[col][(stops[col] + row) % REEL_LEN]));
+      let baseTotal = 0;
+      const hits = [];
+      for (const line of PAYLINES) {
+        const syms = line.rows.map((r, col) => grid[col][r]);
+        let pay = 0;
+        let label = "";
+        if (syms[0] === syms[1] && syms[1] === syms[2]) {
+          pay = PAYOUTS[syms[0]] || 0;
+          label = `${SYM_NAMES[syms[0]]}×3`;
+        } else if (syms[0] === "berry" && syms[1] === "berry") {
+          pay = PAY_2_BERRY;
+          label = "树果×2";
+        } else if (syms[0] === "koki" && syms[1] === "koki") {
+          pay = PAY_2_KOKI;
+          label = "大舌贝×2";
+        }
+        if (pay > 0) {
+          baseTotal += pay;
+          hits.push({ line: line.id, label, basePay: pay, pay: pay * mult });
+        }
+      }
+      return { baseTotal, total: baseTotal * mult, hits };
+    }
+
+    let currentSave = null;
+
+    // ==================== 3. 路由与通用 UI ====================
+    function renderRoute() {
+      const id = location.hash.slice(1) || 'roadshiny';
+      const valid = id === 'slots' ? 'slots' : 'roadshiny';
+      document.querySelectorAll('.panel').forEach(el => el.classList.toggle('active', el.id === valid));
+      document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('active', a.dataset.tab === valid));
+    }
+    window.addEventListener('hashchange', renderRoute);
+    renderRoute();
+
+    function updateClock() {
+      document.getElementById('clock').textContent = new Date().toTimeString().slice(0, 5);
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const dark = document.body.classList.toggle('dark');
+      document.getElementById('themeBtn').textContent = dark ? '浅色模式' : '深色模式';
+    });
+
+    const modal = document.getElementById('importModal');
+    const importError = document.getElementById('importError');
+    document.getElementById('openImportBtn').addEventListener('click', () => {
+      importError.textContent = '';
+      modal.classList.add('open');
+    });
+    document.getElementById('closeImportBtn').addEventListener('click', () => modal.classList.remove('open'));
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+
+    function fmtNum(n) { return Math.floor(n).toLocaleString(); }
+    function fmtPerWan(coins, cost) {
+      if (cost <= 0) return '0.00';
+      return (coins / (cost / 10000)).toFixed(2);
+    }
+
+    // ==================== 4. 路闪预测 ====================
+    function extractWildN(save) {
+      if (Number.isFinite(save?.wildN)) return save.wildN;
+      if (Number.isFinite(save?.counters?.wildN)) return save.counters.wildN;
+      if (Number.isFinite(+save?.stats?.battles)) return Math.max(0, Math.floor(+save.stats.battles));
+      return null;
+    }
+
+    function runRoadShiny() {
+      const selectedDenom = Number(document.getElementById('rateSelect').value);
+      const limit = Number(document.getElementById('rangeSelect').value);
+      const [scope, geStr] = document.getElementById('modeSelect').value.split('|');
+      const ge = Number(geStr);
+
+      document.getElementById('kpiRate').textContent = `1 / ${selectedDenom.toLocaleString()}`;
+      if (!currentSave) return;
+
+      const startK = extractWildN(currentSave);
+      if (startK === null) return;
+      document.getElementById('kpiK').textContent = startK.toLocaleString();
+      document.getElementById('seedLine').textContent =
+        `训练家种子：${Ck(currentSave)} · 当前参数：Rm("${scope}", K, ${ge})`;
+
+      let firstX1 = null, firstX2 = null, firstX4 = null, firstSelected = null;
+      const hits = [];
+      for (let offset = 0; offset < limit; offset++) {
+        const k = startK + offset;
+        const r = Rm(currentSave, scope, k, ge);
+        if (r < 1 / 512) {
+          const tier = r < 1 / 2048 ? 1 : r < 1 / 1024 ? 2 : 4;
+          const item = { offset, k, tier, r };
+          hits.push(item);
+          if (!firstX4) firstX4 = item;
+          if (tier <= 2 && !firstX2) firstX2 = item;
+          if (tier === 1 && !firstX1) firstX1 = item;
+          if (r < 1 / selectedDenom && !firstSelected) firstSelected = item;
+        }
+      }
+
+      const fmtOff = o => o === 0 ? '下一次' : `${o.toLocaleString()} 次后`;
+      document.getElementById('kpiNext').textContent = firstSelected ? fmtOff(firstSelected.offset) : '未命中';
+      document.getElementById('kpiNextSub').textContent = firstSelected ? `K = ${firstSelected.k.toLocaleString()}` : `前 ${limit.toLocaleString()} 次无结果`;
+      const setTier = (a, b, item) => {
+        document.getElementById(a).textContent = item ? fmtOff(item.offset) : '未命中';
+        document.getElementById(b).textContent = item ? `K = ${item.k.toLocaleString()}` : '超出范围';
+      };
+      setTier('tier1Offset', 'tier1K', firstX1);
+      setTier('tier2Offset', 'tier2K', firstX2);
+      setTier('tier4Offset', 'tier4K', firstX4);
+      document.getElementById('scanStats').textContent = `扫描 ${limit.toLocaleString()} 次 · ${hits.length} 个候选`;
+      document.getElementById('statusTag').textContent = '推演完成 · 基于当前存档';
+
+      const body = document.getElementById('hitsBody');
+      if (hits.length === 0) {
+        body.innerHTML = `<tr><td colspan="5" style="color: var(--muted);">在未来 ${limit.toLocaleString()} 次内未命中任何闪光候选。</td></tr>`;
+        return;
+      }
+      body.innerHTML = hits.slice(0, 40).map((h, idx) => {
+        const meets = h.r < 1 / selectedDenom;
+        const pc = h.tier === 1 ? 'pill-x1' : h.tier === 2 ? 'pill-x2' : 'pill-x4';
+        const pt = h.tier === 1 ? '×1 · 1 / 2,048' : h.tier === 2 ? '×2 · 1 / 1,024' : '×4 · 1 / 512';
+        return `<tr class="${idx === 0 ? 'first-hit' : ''}">
+          <td><strong>${fmtOff(h.offset)}</strong></td>
+          <td>${h.k.toLocaleString()}</td>
+          <td><span class="pill ${pc}">${pt}</span></td>
+          <td><span class="pill ${meets ? 'pill-ok' : 'pill-no'}">${meets ? '符合' : '未满足'}</span></td>
+          <td>${h.r.toFixed(6)}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    // ==================== 5. 老虎机组合优化（Prefix Knapsack DP） ====================
+    function syncSlotSqFromSave(save, region) {
+      const sq = save?.casino?.sess?.slots?.sq || save?.casino?.sq || {};
+      SLOT_MULTS.forEach(m => {
+        const key = `${region}x${m}`;
+        document.getElementById(`sq${m}`).value = Math.max(0, Math.floor(+sq[key] || 0));
+      });
+    }
+
+    function runSlots() {
+      if (!currentSave) return;
+      const budget = Math.max(0, Math.floor(Number(document.getElementById('slotBudget').value) || 0));
+      const region = document.getElementById('slotRegion').value;
+      const mode = document.getElementById('slotMode').value;
+
+      const unitCost = 25000; // ×10 = 25,000 ₽
+      const W = Math.floor(budget / unitCost);
+      if (W < 1) {
+        document.getElementById('slotStatus').textContent = '预算不足 25,000 ₽（至少 1 把 ×10）';
+        return;
+      }
+
+      const starts = {};
+      const prefix = {};
+      const maxK = {};
+      const bigHits = [];
+      const singleRows = [];
+
+      for (const m of SLOT_MULTS) {
+        const start = Math.max(0, Math.floor(Number(document.getElementById(`sq${m}`).value) || 0));
+        starts[m] = start;
+        const costUnits = m / 10; // 1, 5, 10, 25
+        const kMax = Math.floor(W / costUnits);
+        maxK[m] = kMax;
+
+        const pref = new Float64Array(kMax + 1);
+        let bestSinglePay = 0;
+        let bestSingleLabel = '无';
+        for (let k = 0; k < kMax; k++) {
+          const res = spinSlot(currentSave, region, m, start + k);
+          pref[k + 1] = pref[k] + res.total;
+          if (res.total > bestSinglePay) {
+            bestSinglePay = res.total;
+            bestSingleLabel = res.hits.map(h => h.label).join('+') || `${res.total}`;
+          }
+          if (res.hits.some(h => h.basePay >= 66)) {
+            bigHits.push({
+              mult: m,
+              idx: start + k,
+              spent: (k + 1) * SLOT_BASE_COST * m,
+              label: res.hits.map(h => h.label).join(' + '),
+              pay: res.total,
+              eff: fmtPerWan(pref[k + 1], (k + 1) * SLOT_BASE_COST * m)
+            });
+          }
+        }
+        prefix[m] = pref;
+
+        const spent = kMax * SLOT_BASE_COST * m;
+        const coins = pref[kMax];
+        singleRows.push({
+          name: `纯打 ×${m}`,
+          unit: `${fmtNum(SLOT_BASE_COST * m)} ₽`,
+          combo: kMax > 0 ? `×${m} × ${kMax} 把` : '预算不足',
+          spent,
+          coins,
+          eff: fmtPerWan(coins, spent),
+          effNum: spent > 0 ? coins / (spent / 10000) : 0,
+          best: bestSinglePay > 0 ? `${fmtNum(bestSinglePay)}（${bestSingleLabel}）` : '—',
+          isOpt: false
+        });
+      }
+
+      // 精确前缀背包 DP（当 W <= 3000，即预算 <= 7,500 万 ₽ 时跑全量精确 DP）
+      let optResult = null;
+      const DP_LIMIT = 3000;
+      if (mode === 'exact' && W <= DP_LIMIT) {
+        let dp = new Float64Array(W + 1);
+        const choiceTables = [];
+
+        for (const m of SLOT_MULTS) {
+          const step = m / 10;
+          const pref = prefix[m];
+          const kMax = maxK[m];
+          const nextDp = new Float64Array(W + 1);
+          const choice = new Int32Array(W + 1);
+
+          for (let w = 0; w <= W; w++) {
+            let bestVal = dp[w];
+            let bestK = 0;
+            const limitK = Math.min(kMax, Math.floor(w / step));
+            for (let k = 1; k <= limitK; k++) {
+              const cand = dp[w - k * step] + pref[k];
+              if (cand > bestVal) {
+                bestVal = cand;
+                bestK = k;
+              }
+            }
+            nextDp[w] = bestVal;
+            choice[w] = bestK;
+          }
+          dp = nextDp;
+          choiceTables.push({ m, step, choice });
+        }
+
+        // 回溯最优花费与各倍数局数
+        let bestW = 0;
+        for (let w = 1; w <= W; w++) {
+          if (dp[w] > dp[bestW]) bestW = w;
+        }
+        let remW = bestW;
+        const counts = {};
+        for (let i = choiceTables.length - 1; i >= 0; i--) {
+          const { m, step, choice } = choiceTables[i];
+          const k = choice[remW];
+          counts[m] = k;
+          remW -= k * step;
+        }
+        const optSpent = bestW * unitCost;
+        const optCoins = dp[bestW];
+        const comboText = SLOT_MULTS.filter(m => counts[m] > 0).map(m => `×${m}:${counts[m]}把`).join(' · ') || '无需下注';
+
+        optResult = {
+          name: '★ 混合最优解（DP）',
+          unit: '混合',
+          combo: comboText,
+          counts,
+          spent: optSpent,
+          coins: optCoins,
+          eff: fmtPerWan(optCoins, optSpent),
+          effNum: optSpent > 0 ? optCoins / (optSpent / 10000) : 0,
+          best: '综合最大代币',
+          isOpt: true
+        };
+      } else {
+        // 超大预算或快速模式：取纯倍数里总代币最高的作为高亮基准
+        const bestSingle = [...singleRows].sort((a, b) => b.coins - a.coins)[0];
+        optResult = {
+          ...bestSingle,
+          name: mode === 'fast' ? `★ 单倍最高：${bestSingle.name}` : `★ 预算超7500万，展示最高单倍`,
+          isOpt: true
+        };
+      }
+
+      // 渲染顶部 4 KPI
+      document.getElementById('optCoins').textContent = `${fmtNum(optResult.coins)} 代币`;
+      document.getElementById('optCoinsSub').textContent = optResult.isOpt ? optResult.name : '';
+      document.getElementById('optCost').textContent = `${fmtNum(optResult.spent)} ₽`;
+      document.getElementById('optLeftSub').textContent = `剩余 ${fmtNum(budget - optResult.spent)} ₽`;
+      document.getElementById('optEfficiency').textContent = `${optResult.eff}`;
+      document.getElementById('optCombo').textContent = optResult.combo;
+      document.getElementById('slotStatus').textContent = `推演完成 · 预算 ${fmtNum(budget)} ₽ · 前缀 ${region}`;
+
+      // 渲染方案对比表（混合最优解放第一行高亮）
+      const rows = [optResult, ...singleRows];
+      document.getElementById('slotPlanBody').innerHTML = rows.map(r => `
+        <tr class="${r.isOpt ? 'first-hit' : ''}">
+          <td>${r.name}</td>
+          <td>${r.unit}</td>
+          <td>${r.combo}</td>
+          <td>${fmtNum(r.spent)}</td>
+          <td><strong>${fmtNum(r.coins)}</strong></td>
+          <td><span class="pill ${r.isOpt ? 'pill-x1' : 'pill-x2'}">${r.eff} / 万💰</span></td>
+          <td>${r.best}</td>
+        </tr>
+      `).join('');
+
+      // 渲染大奖明细（按单局赢得代币倒序取前 25 条）
+      bigHits.sort((a, b) => b.pay - a.pay || a.spent - b.spent);
+      const hitBody = document.getElementById('slotBigHitsBody');
+      if (bigHits.length === 0) {
+        hitBody.innerHTML = `<tr><td colspan="6" style="color: var(--muted);">当前预算范围内未命中 777 或 BAR。</td></tr>`;
+      } else {
+        hitBody.innerHTML = bigHits.slice(0, 25).map(h => `
+          <tr>
+            <td><span class="pill pill-x4">×${h.mult}</span></td>
+            <td>#${h.idx}</td>
+            <td>${fmtNum(h.spent)}</td>
+            <td>${h.label}</td>
+            <td><strong>${fmtNum(h.pay)}</strong></td>
+            <td>${h.eff} / 万💰</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    // ==================== 6. 导入存档 ====================
+    document.getElementById('confirmImportBtn').addEventListener('click', () => {
+      importError.textContent = '';
+      const raw = document.getElementById('saveText').value.trim();
+      if (!raw) { importError.textContent = '请先粘贴存档内容。'; return; }
+      try {
+        const parsed = JSON.parse(raw);
+        if (extractWildN(parsed) === null && !Number.isFinite(+parsed?.money)) {
+          importError.textContent = 'JSON 解析成功，但未找到 wildN 或 money 字段，请确认复制的是 gachamon-save-v1。';
+          return;
+        }
+        currentSave = parsed;
+        if (Number.isFinite(+parsed?.money)) {
+          document.getElementById('slotBudget').value = Math.floor(+parsed.money);
+        }
+        syncSlotSqFromSave(parsed, document.getElementById('slotRegion').value);
+        document.getElementById('openImportBtn').textContent = '已导入存档 ✓';
+        modal.classList.remove('open');
+        runRoadShiny();
+        runSlots();
+      } catch (e) {
+        importError.textContent = 'JSON 格式有误，请确认完整复制了存档内容。';
+      }
+    });
+
+    document.getElementById('calcBtn').addEventListener('click', runRoadShiny);
+    document.getElementById('rateSelect').addEventListener('change', runRoadShiny);
+    document.getElementById('rangeSelect').addEventListener('change', runRoadShiny);
+    document.getElementById('modeSelect').addEventListener('change', runRoadShiny);
+
+    document.getElementById('slotCalcBtn').addEventListener('click', runSlots);
+    document.getElementById('slotMode').addEventListener('change', runSlots);
+    document.getElementById('slotRegion').addEventListener('change', () => {
+      if (currentSave) {
+        syncSlotSqFromSave(currentSave, document.getElementById('slotRegion').value);
+        runSlots();
+      }
+    });
+  </script>
+</body>
+</html>
