@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>路闪预测 · Pokecatch-Dr1b</title>
+  <title>Pokecatch-Dr1b · 综合工具箱</title>
   <style>
     :root {
       --bg: #f6efe3;
@@ -59,12 +59,26 @@
       gap: 12px;
       flex-wrap: wrap;
     }
-    .brand { display: flex; align-items: baseline; gap: 10px; }
-    .brand strong { font-size: 18px; letter-spacing: 0.3px; }
+    .brand-nav { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: baseline; gap: 8px; }
+    .brand strong { font-size: 18px; }
     .brand span { font-size: 12px; opacity: 0.7; }
-    .header-actions { display: flex; align-items: center; gap: 10px; }
+    nav.tabs { display: flex; gap: 6px; }
+    nav.tabs a {
+      color: rgba(255,255,255,0.78);
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    nav.tabs a.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
     .clock { font-size: 14px; font-variant-numeric: tabular-nums; opacity: 0.9; margin-right: 4px; }
-    button, select, textarea { font: inherit; color: var(--text); }
+    button, select, input, textarea { font: inherit; color: var(--text); }
     .btn {
       border: 1px solid var(--border);
       background: var(--surface);
@@ -84,7 +98,9 @@
       font-weight: 600;
     }
     .btn-accent:hover { background: var(--accent-hover); }
-    main { max-width: 1040px; margin: 24px auto; padding: 0 20px 48px; }
+    main { max-width: 1080px; margin: 24px auto; padding: 0 20px 56px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
     h1 { font-size: 30px; margin: 0 0 18px; }
     .card {
       background: var(--surface);
@@ -105,14 +121,23 @@
     .status-tag { font-size: 12px; color: var(--muted); }
     .controls {
       display: grid;
-      grid-template-columns: 1.2fr 1fr 1fr auto;
+      grid-template-columns: repeat(3, 1fr) auto;
       gap: 12px;
       align-items: end;
       margin-bottom: 16px;
     }
-    @media (max-width: 720px) { .controls { grid-template-columns: 1fr; } }
+    .controls-slot {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 760px) {
+      .controls, .controls-slot { grid-template-columns: 1fr; }
+    }
     label.field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
-    select, textarea {
+    select, input[type="number"], textarea {
       width: 100%;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -124,7 +149,17 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 12px;
     }
-    @media (max-width: 680px) { .kpis { grid-template-columns: 1fr; } }
+    .kpis-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 760px) {
+      .kpis, .kpis-4 { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 480px) {
+      .kpis, .kpis-4 { grid-template-columns: 1fr; }
+    }
     .kpi {
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -132,10 +167,10 @@
       padding: 15px 16px;
     }
     .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-    .kpi-value { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .kpi-value { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
     .kpi-value.green { color: var(--green); }
     .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 5px; }
-    .meta-line { margin-top: 12px; font-size: 12px; color: var(--muted); }
+    .meta-line { margin-top: 12px; font-size: 12px; color: var(--muted); line-height: 1.5; }
     .table-wrap { overflow-x: auto; margin-top: 14px; }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th, td {
@@ -146,7 +181,7 @@
       white-space: nowrap;
     }
     th { font-size: 12px; color: var(--muted); font-weight: 600; background: var(--surface-2); }
-    tr.first-hit td { background: var(--green-row); }
+    tr.first-hit td { background: var(--green-row); font-weight: 600; }
     .pill {
       display: inline-block;
       padding: 3px 9px;
@@ -159,326 +194,6 @@
     .pill-x4 { background: var(--purple-bg); color: var(--purple-text); }
     .pill-ok { background: var(--green-bg); color: var(--green); }
     .pill-no { background: var(--surface-2); color: var(--muted); }
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.45);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 100;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      width: 100%;
-      max-width: 560px;
-      padding: 20px;
-    }
-    .modal h2 { margin: 0 0 8px; font-size: 18px; }
-    .modal p { margin: 0 0 12px; font-size: 13px; color: var(--muted); line-height: 1.5; }
-    .modal code { background: var(--surface-2); padding: 2px 6px; border-radius: 5px; font-size: 12px; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
-    .error-msg { color: #b91c1c; font-size: 13px; margin-top: 8px; }
-  </style>
-</head>
-<body>
-  <header>
-    <div class="brand">
-      <strong>Pokecatch-Dr1b</strong>
-      <span>路闪预测工具</span>
-    </div>
-    <div class="header-actions">
-      <span class="clock" id="clock">--:--</span>
-      <button class="btn btn-dark" id="themeBtn">深色模式</button>
-      <button class="btn btn-accent" id="openImportBtn">导入存档</button>
-    </div>
-  </header>
-
-  <main>
-    <h1>路闪预测</h1>
-
-    <section class="card">
-      <div class="card-head">
-        <span class="card-title">野外闪光序列</span>
-        <span class="status-tag" id="statusTag">等待导入存档</span>
-      </div>
-
-      <div class="controls">
-        <label class="field">
-          闪率条件
-          <select id="rateSelect">
-            <option value="512">1 / 512（图鉴 ×2 · 树果 ×2）</option>
-            <option value="1024">1 / 1024（至少 ×2）</option>
-            <option value="2048">1 / 2048（基础 ×1）</option>
-          </select>
-        </label>
-        <label class="field">
-          扫描范围
-          <select id="rangeSelect">
-            <option value="10000">10,000 次</option>
-            <option value="65536" selected>65,536 次</option>
-            <option value="100000">100,000 次</option>
-          </select>
-        </label>
-        <label class="field">
-          推演参数 (scope | ge)
-          <select id="modeSelect">
-            <option value="wild|0" selected>wild | 0（默认）</option>
-            <option value="wild|1">wild | 1</option>
-            <option value="wild|2">wild | 2</option>
-            <option value="shiny|0">shiny | 0</option>
-          </select>
-        </label>
-        <button class="btn btn-accent" id="calcBtn">重新计算</button>
-      </div>
-
-      <div class="kpis">
-        <div class="kpi">
-          <div class="kpi-label">下一次野外序号 K</div>
-          <div class="kpi-value" id="kpiK">—</div>
-          <div class="kpi-sub">读取存档 wildN</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">所选条件闪率</div>
-          <div class="kpi-value" id="kpiRate">1 / 512</div>
-          <div class="kpi-sub" id="kpiRateSub">当前筛选阈值</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">距下一次满足条件的闪光</div>
-          <div class="kpi-value" id="kpiNext">—</div>
-          <div class="kpi-sub" id="kpiNextSub">导入存档后计算</div>
-        </div>
-      </div>
-
-      <div class="meta-line" id="seedLine">训练家种子：未导入</div>
-    </section>
-
-    <section class="card">
-      <div class="card-head">
-        <span class="card-title">未来闪光序号</span>
-        <span class="status-tag" id="scanStats">等待计算</span>
-      </div>
-
-      <div class="kpis">
-        <div class="kpi">
-          <div class="kpi-label">无加成 ×1 · 1 / 2,048</div>
-          <div class="kpi-value green" id="tier1Offset">—</div>
-          <div class="kpi-sub" id="tier1K">K = —</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">至少 ×2 · 1 / 1,024</div>
-          <div class="kpi-value green" id="tier2Offset">—</div>
-          <div class="kpi-sub" id="tier2K">K = —</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">至少 ×4 · 1 / 512</div>
-          <div class="kpi-value green" id="tier4Offset">—</div>
-          <div class="kpi-sub" id="tier4K">K = —</div>
-        </div>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>距现在（野外遭遇）</th>
-              <th>目标 K</th>
-              <th>最低所需闪率</th>
-              <th>所选条件</th>
-              <th>Roll 数值</th>
-            </tr>
-          </thead>
-          <tbody id="hitsBody">
-            <tr><td colspan="5" style="color: var(--muted);">暂无数据，请先点击右上角「导入存档」。</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-
-  <div class="modal-backdrop" id="importModal">
-    <div class="modal">
-      <h2>导入 PokéCatch 存档</h2>
-      <p>
-        在游戏页按 <code>F12</code> → <code>Console</code>，执行
-        <code>copy(localStorage.getItem('gachamon-save-v1'))</code>，然后粘贴到下方。存档仅在浏览器本地解析，不会上传。
-      </p>
-      <textarea id="saveText" rows="7" placeholder="在这里粘贴存档 JSON..."></textarea>
-      <div class="error-msg" id="importError"></div>
-      <div class="modal-actions">
-        <button class="btn" id="closeImportBtn">取消</button>
-        <button class="btn btn-accent" id="confirmImportBtn">解析并计算</button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    // === 来自你游戏源码的真实核心随机函数 ===
-    const B0 = [24348, 41597, 15337, 49222];
-    function H3(I) {
-      let te = 1779033703 ^ (B0[0] << 16 | B0[1]);
-      let ge = 3144134277 ^ (B0[2] << 16 | B0[3]);
-      for (let Te = 0; Te < I.length; Te++) {
-        const Fe = I.charCodeAt(Te);
-        te = Math.imul(te ^ Fe, 2654435761);
-        ge = Math.imul(ge ^ Fe, 1597334677);
-      }
-      te = Math.imul(te ^ (te >>> 16), 2246822507) ^ Math.imul(ge ^ (ge >>> 13), 3266489909);
-      ge = Math.imul(ge ^ (ge >>> 16), 2246822507) ^ Math.imul(te ^ (te >>> 13), 3266489909);
-      return (4294967296 * (2097151 & ge) + (te >>> 0)) / 9007199254740992;
-    }
-    function Ck(save) {
-      return `${save?.trainer?.since ?? ""}:${save?.trainer?.id ?? ""}`;
-    }
-    function Rm(save, scope, k, ge = 0) {
-      return H3(`${Ck(save)}|${scope}|${k}|${ge}`);
-    }
-
-    let currentSave = null;
-
-    // 实时时钟
-    function updateClock() {
-      document.getElementById('clock').textContent = new Date().toTimeString().slice(0, 5);
-    }
-    setInterval(updateClock, 1000);
-    updateClock();
-
-    // 深色模式
-    document.getElementById('themeBtn').addEventListener('click', () => {
-      const dark = document.body.classList.toggle('dark');
-      document.getElementById('themeBtn').textContent = dark ? '浅色模式' : '深色模式';
-    });
-
-    // 弹窗控制
-    const modal = document.getElementById('importModal');
-    const importError = document.getElementById('importError');
-    document.getElementById('openImportBtn').addEventListener('click', () => {
-      importError.textContent = '';
-      modal.classList.add('open');
-    });
-    document.getElementById('closeImportBtn').addEventListener('click', () => modal.classList.remove('open'));
-    modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
-
-    function extractWildN(save) {
-      if (Number.isFinite(save?.wildN)) return save.wildN;
-      if (Number.isFinite(save?.counters?.wildN)) return save.counters.wildN;
-      if (Number.isFinite(+save?.stats?.battles)) return Math.max(0, Math.floor(+save.stats.battles));
-      return null;
-    }
-
-    function fmtOffset(offset) {
-      return offset === 0 ? '下一次' : `${offset.toLocaleString()} 次后`;
-    }
-
-    function runScan() {
-      const selectedDenom = Number(document.getElementById('rateSelect').value);
-      const limit = Number(document.getElementById('rangeSelect').value);
-      const [scope, geStr] = document.getElementById('modeSelect').value.split('|');
-      const ge = Number(geStr);
-
-      document.getElementById('kpiRate').textContent = `1 / ${selectedDenom.toLocaleString()}`;
-      if (!currentSave) return;
-
-      const startK = extractWildN(currentSave);
-      document.getElementById('kpiK').textContent = startK.toLocaleString();
-      document.getElementById('seedLine').textContent =
-        `训练家种子：${Ck(currentSave)} · 当前参数：Rm("${scope}", K, ${ge})`;
-
-      let firstX1 = null, firstX2 = null, firstX4 = null, firstSelected = null;
-      const hits = [];
-
-      const maxThreshold = 1 / 512;
-      for (let offset = 0; offset < limit; offset++) {
-        const k = startK + offset;
-        const r = Rm(currentSave, scope, k, ge);
-        if (r < maxThreshold) {
-          let tier = 4;
-          if (r < 1 / 2048) tier = 1;
-          else if (r < 1 / 1024) tier = 2;
-
-          const item = { offset, k, tier, r };
-          hits.push(item);
-
-          if (!firstX4) firstX4 = item;
-          if (tier <= 2 && !firstX2) firstX2 = item;
-          if (tier === 1 && !firstX1) firstX1 = item;
-
-          const meetsSelected = r < (1 / selectedDenom);
-          if (meetsSelected && !firstSelected) firstSelected = item;
-        }
-      }
-
-      // 更新顶部主 KPI
-      if (firstSelected) {
-        document.getElementById('kpiNext').textContent = fmtOffset(firstSelected.offset);
-        document.getElementById('kpiNextSub').textContent = `K = ${firstSelected.k.toLocaleString()}`;
-      } else {
-        document.getElementById('kpiNext').textContent = '未命中';
-        document.getElementById('kpiNextSub').textContent = `前 ${limit.toLocaleString()} 次无结果`;
-      }
-
-      // 更新三档汇总卡
-      const setTier = (idOffset, idK, item) => {
-        document.getElementById(idOffset).textContent = item ? fmtOffset(item.offset) : '未命中';
-        document.getElementById(idK).textContent = item ? `K = ${item.k.toLocaleString()}` : '超出范围';
-      };
-      setTier('tier1Offset', 'tier1K', firstX1);
-      setTier('tier2Offset', 'tier2K', firstX2);
-      setTier('tier4Offset', 'tier4K', firstX4);
-
-      document.getElementById('scanStats').textContent = `扫描 ${limit.toLocaleString()} 次 · ${hits.length} 个候选`;
-      document.getElementById('statusTag').textContent = '推演完成 · 基于当前存档';
-
-      // 渲染表格（最多显示前 40 条）
-      const body = document.getElementById('hitsBody');
-      if (hits.length === 0) {
-        body.innerHTML = `<tr><td colspan="5" style="color: var(--muted);">在未来 ${limit.toLocaleString()} 次内未命中任何闪光候选。</td></tr>`;
-        return;
-      }
-
-      body.innerHTML = hits.slice(0, 40).map((h, idx) => {
-        const meets = h.r < (1 / selectedDenom);
-        const pillClass = h.tier === 1 ? 'pill-x1' : h.tier === 2 ? 'pill-x2' : 'pill-x4';
-        const pillText = h.tier === 1 ? '×1 · 1 / 2,048' : h.tier === 2 ? '×2 · 1 / 1,024' : '×4 · 1 / 512';
-        return `
-          <tr class="${idx === 0 ? 'first-hit' : ''}">
-            <td><strong>${fmtOffset(h.offset)}</strong></td>
-            <td>${h.k.toLocaleString()}</td>
-            <td><span class="pill ${pillClass}">${pillText}</span></td>
-            <td><span class="pill ${meets ? 'pill-ok' : 'pill-no'}">${meets ? '符合' : '未满足'}</span></td>
-            <td>${h.r.toFixed(6)}</td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    document.getElementById('confirmImportBtn').addEventListener('click', () => {
-      importError.textContent = '';
-      const raw = document.getElementById('saveText').value.trim();
-      if (!raw) { importError.textContent = '请先粘贴存档内容。'; return; }
-      try {
-        const parsed = JSON.parse(raw);
-        if (extractWildN(parsed) === null) {
-          importError.textContent = 'JSON 解析成功，但未找到 wildN 字段，请确认复制的是 gachamon-save-v1。';
-          return;
-        }
-        currentSave = parsed;
-        document.getElementById('openImportBtn').textContent = '已导入存档 ✓';
-        modal.classList.remove('open');
-        runScan();
-      } catch (e) {
-        importError.textContent = 'JSON 格式有误，请确认完整复制了存档内容。';
-      }
-    });
-
-    document.getElementById('calcBtn').addEventListener('click', runScan);
-    document.getElementById('rateSelect').addEventListener('change', runScan);
-    document.getElementById('rangeSelect').addEventListener('change', runScan);
-    document.getElementById('modeSelect').addEventListener('change', runScan);
-  </script>
-</body>
-</html>
+    .sq-grid {
+      display: grid;
+      grid-template-columns: repeat(4
